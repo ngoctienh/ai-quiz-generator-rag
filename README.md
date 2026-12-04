@@ -1,64 +1,75 @@
-# EduSmart - Hệ thống ôn tập trắc nghiệm tích hợp AI Agent & RAG (Phân hệ Giảng viên)
+# EduSmart - Hệ thống Ôn tập Trắc nghiệm tích hợp AI Agent & RAG
 
-Hệ thống được thiết kế theo kiến trúc 3 tầng chuẩn mực dựa trên đặc tả đề tài **Nhóm 02**:
-1. **Frontend (`apps/web`)**: React 18 + Vite, giao diện không gian Giảng viên.
-2. **Backend API (`apps/api`)**: Node.js + Express, xác thực JWT, phân quyền vai trò Giảng viên (`GIANG_VIEN`) và truy vấn trực tiếp MySQL 8 (`on_tap_trac_nghiem_rag`).
-3. **AI & Hybrid RAG Service (`services/ai`)**: Python FastAPI tích hợp **Ollama** (`qwen2.5:7b`, `bge-m3`) và **Qdrant Vector DB** (Vector Search + BM25 + RRF + Reranker).
+Hệ thống được thiết kế theo kiến trúc chuẩn mực 3 tầng: **Frontend Web** (React 18 + Vite), **Backend API** (Node.js + Express + MySQL) và **AI & Gemini RAG Service** (Python FastAPI + Gemini File Search). Dự án đã tích hợp đầy đủ cả 3 vai trò: **Sinh viên**, **Giảng viên** và **Quản trị viên (Admin)**.
 
-## Cấu trúc thư mục chuẩn của dự án
+---
+
+## 📁 Cấu trúc thư mục chuẩn của dự án
 
 ```text
-giaovientracnghiem/
-├── apps/
-│   ├── api/                                # Backend Node.js + Express API
-│   │   ├── src/
-│   │   │   ├── config/                     # Cấu hình biến môi trường (env.js) & kết nối MySQL Pool (database.js)
-│   │   │   ├── middleware/                 # Xác thực JWT (authenticate.js), bắt lỗi (errorHandler.js, asyncHandler.js)
-│   │   │   ├── modules/
-│   │   │   │   ├── auth/                   # Module Xác thực & Hồ sơ (routes, service, repository)
-│   │   │   │   ├── learning/               # Module Học tập & Ôn tập (routes, service, repository)
-│   │   │   │   └── management/             # Module Quản lý Giảng viên (routes, repository)
-│   │   │   ├── shared/                     # Lớp lỗi chuẩn HttpError
-│   │   │   ├── app.js                      # Khởi tạo Express App & định tuyến
-│   │   │   └── server.js                   # Điểm chạy HTTP Server
-│   │   └── uploads/                        # Thư mục lưu trữ tệp học liệu (PDF/DOCX/PPTX)
-│   └── web/                                # Frontend React + Vite
-│       └── src/
-│           ├── pages/                      # Các trang chức năng Giảng viên
-│           │   ├── ManagementPage.jsx      # Quản lý ngân hàng câu hỏi & Duyệt câu hỏi AI
-│           │   ├── TeacherContentPage.jsx  # Quản lý nội dung ôn tập theo môn học & chủ đề
-│           │   ├── DocumentsPage.jsx       # Tải tài liệu học phần & Lập chỉ mục RAG
-│           │   ├── TeacherResultsPage.jsx  # Xem kết quả & chi tiết bài làm của sinh viên
-│           │   ├── TeacherAnalyticsPage.jsx# Thống kê học tập & Truy vấn AI của sinh viên
-│           │   └── ProfilePage.jsx         # Xem/Cập nhật hồ sơ & Đổi mật khẩu
-│           ├── services/
-│           │   └── api.js                  # HTTP Client gọi REST API + đính kèm JWT
-│           ├── styles/                     # Bộ CSS giao diện mô-đun hóa
-│           ├── App.jsx                     # Khung điều hướng, Tổng quan & Đăng nhập/Quên mật khẩu
-│           └── main.jsx                    # Điểm khởi chạy React DOM
-├── services/
-│   └── ai/                                 # Python FastAPI Service (Hybrid RAG & Sinh câu hỏi AI)
-│       ├── app/
-│       │   ├── main.py                     # API /ingest, /generate-questions, /chat, /documents
-│       │   └── settings.py                 # Cấu hình Ollama (qwen2.5:7b, bge-m3) & Qdrant
+D:\Admin+sinhvien\
+├── backend/            # Backend API (Express + MySQL + JWT + Multer)
+│   ├── src/
+│   │   ├── modules/    # Nghiệp vụ Giảng viên (/api/manage, /api/learning)
+│   │   ├── routes/     # Định tuyến API (Auth, Student, Teacher, Admin)
+│   │   ├── config/     # Cấu hình CSDL MySQL & Environment
+│   │   └── server.js   # Điểm chạy máy chủ backend (Cổng 8080)
+│   ├── uploads/        # Thư mục lưu trữ tài liệu tải lên (PDF/DOCX/PPTX)
+│   └── .env            # Cấu hình kết nối MySQL và JWT
+├── frontend/           # Ứng dụng Web React 18 duy nhất cho cả 3 vai trò
+│   ├── src/
+│   │   ├── pages/      # Giao diện Sinh viên (Ôn tập, Thi, Kết quả) & Auth (Home, Login)
+│   │   ├── teacher/    # Giao diện Giảng viên (RAG, Ngân hàng đề, Thống kê)
+│   │   ├── screens/    # Giao diện Quản trị viên (Admin Portal)
+│   │   ├── components/ # Các component giao diện dùng chung
+│   │   └── routes/     # Điều hướng tự động theo vai trò (RoleRouter)
+│   └── vite.config.js  # Chạy cổng 5174, tự động proxy /api sang backend:8080
+├── services/           # Dịch vụ Python Gemini File Search RAG (FastAPI)
+│   └── ai/
+│       ├── app/        # Mã nguồn FastAPI (/ingest, /generate-questions, /chat)
 │       └── requirements.txt
-├── database/
-│   └── schema_tieng_viet.sql               # Thiết kế CSDL MySQL 8 chuẩn (on_tap_trac_nghiem_rag)
-└── docs/
-    ├── architecture.md                     # Tài liệu kiến trúc hệ thống
-    └── setup.md                            # Hướng dẫn cài đặt & vận hành
+├── database/           # Kịch bản CSDL MySQL (schema_tieng_viet.sql)
+├── docs/               # Tài liệu kiến trúc và hướng dẫn cài đặt
+├── package.json        # Điều khiển chạy toàn bộ hệ thống từ thư mục ngoài cùng
+└── README.md           # Hướng dẫn chi tiết
 ```
 
-## Hướng dẫn chạy nhanh
+---
 
-1. Khởi tạo cơ sở dữ liệu MySQL 8 từ `database/schema_tieng_viet.sql` (schema `on_tap_trac_nghiem_rag`).
-2. Cấu hình thông tin kết nối MySQL và `JWT_SECRET` trong `apps/api/.env`.
-3. Cài đặt thư viện tại thư mục gốc:
-   ```bash
-   npm.cmd install
-   ```
-4. Khởi chạy đồng thời Backend API (`http://localhost:4000/api`) và Frontend (`http://localhost:5173`):
-   ```bash
-   npm.cmd run dev
-   ```
-5. (Tùy chọn) Khởi chạy Python AI Service (`http://127.0.0.1:8000`) cùng Ollama và Qdrant theo `docs/setup.md`.
+## 🚀 Hướng dẫn khởi chạy nhanh
+
+Mở PowerShell tại thư mục gốc **`D:\Admin+sinhvien`**:
+
+### 1. Khởi động Backend API (Cổng 8080)
+```powershell
+npm run dev:backend
+```
+
+### 2. Khởi động Giao diện Web (Cổng 5174)
+```powershell
+npm run dev
+```
+Trang web sẽ chạy tại: **`http://localhost:5174/`**
+
+---
+
+## 🔑 Tài khoản đăng nhập hệ thống (CSDL MySQL)
+
+Mật khẩu chung cho các tài khoản trong CSDL là: **`12345678`**
+
+| Vai trò | Email đăng nhập | Mật khẩu | Chức năng chính |
+| :--- | :--- | :--- | :--- |
+| **Quản trị viên** | `admin@example.com` | `12345678` | Tổng quan số liệu hệ thống, QL Người dùng, Lớp học, Phân quyền, Cấu hình AI |
+| **Giảng viên** | `giaovien@example.com` | `12345678` | Ngân hàng đề, Duyệt câu hỏi AI, Tài liệu RAG, Xem kết quả & Phân tích lỗi sai SV |
+| **Sinh viên** | `sinhvien@example.com` | `12345678` | Ôn tập chuyên đề, Thi trắc nghiệm trực tuyến, Hỏi đáp trợ lý AI từ giáo trình |
+
+
+## Gemini File Search RAG (mới)
+
+Bản tích hợp mới đã thay Ollama/Qdrant bằng **Gemini File Search** cho tạo câu hỏi từ tài liệu (giảng viên và sinh viên) và chatbox sinh viên. Cần chạy thêm Python AI Service cổng **8000** và thiết lập khóa trong **backend/.env**, **services/ai/.env**.
+
+**Đọc `docs/GEMINI_RAG_HUONG_DAN.md` để biết cách cấu hình, chạy và lập chỉ mục lại tài liệu cũ.**
+
+## Bản sửa lỗi 401 khi sinh viên tạo câu hỏi Gemini
+
+Nếu sinh viên bấm **Tạo câu hỏi từ tài liệu** rồi bị đăng xuất, xem `docs/KHAC_PHUC_GEMINI_TU_DANG_XUAT.md`. Bản này tách lỗi khóa AI Service khỏi lỗi JWT người dùng và tự refresh access token khi còn phiên hợp lệ.

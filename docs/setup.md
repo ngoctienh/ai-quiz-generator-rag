@@ -27,17 +27,6 @@ npm.cmd run dev
 
 Vite chay cong 5173, API chay cong 4000. Neu dung domain khac, cap nhat `WEB_ORIGIN` va `VITE_API_URL`.
 
-## AI service
+## AI service (Gemini File Search RAG)
 
-Sao chép `services/ai/.env.example` thành `services/ai/.env` (PowerShell: `Copy-Item services/ai/.env.example services/ai/.env`). Tải các mô hình đã chọn về Ollama trên máy local và khởi động Ollama, Qdrant trước khi hỏi đáp. Giá trị `BACKEND_API_KEY` phải giống `AI_INTERNAL_API_KEY` ở file `.env` của API.
-
-Ví dụ tải model lên Ollama: `ollama pull qwen2.5:7b` và `ollama pull bge-m3`. Tên model trong `.env` phải trùng tên đã tải. Với Ollama chạy trên máy Windows và AI Service chạy trong container, thay `127.0.0.1` bằng `host.docker.internal`.
-
-```powershell
-python -m venv services/ai/.venv
-services/ai/.venv/Scripts/Activate.ps1
-pip install -r services/ai/requirements.txt
-uvicorn app.main:app --app-dir services/ai --reload --port 8000
-```
-
-API và web hoạt động khi MySQL đã được cấu hình. Trợ lý, tải tài liệu và sinh câu hỏi cần Ollama cùng Qdrant local. Mã ứng dụng không gửi câu hỏi hoặc tài liệu đến dịch vụ AI bên ngoài.
+Xem **`docs/GEMINI_RAG_HUONG_DAN.md`** để cài đặt Gemini API Key, chạy Python FastAPI và sử dụng hai chức năng tạo câu hỏi trắc nghiệm + chatbox. Phiên bản này không yêu cầu Ollama hoặc Qdrant. Một số nội dung hướng dẫn cũ phía trên nói về đường dẫn ứng dụng và schema cũ; cấu trúc thực tế hiện tại là `backend/`, `frontend/`, `services/ai/` và database `on_tap_trac_nghiem_rag`.

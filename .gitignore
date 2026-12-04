@@ -1,8 +1,26 @@
-node_modules/
+# Dependencies
 **/node_modules/
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+
+# Build outputs
+**/dist/
+**/build/
+
+# Environment files (never commit secrets)
+.env
 **/.env
-dist/
-coverage/
-__pycache__/
-.venv/
-uploads/
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Logs & OS temp files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
