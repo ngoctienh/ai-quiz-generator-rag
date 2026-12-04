@@ -33,7 +33,7 @@ export function createApp() {
   app.use(helmet());
   app.use(cors({
     origin: config.cors,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Authorization', 'Content-Type'],
     maxAge: 3600,
   }));

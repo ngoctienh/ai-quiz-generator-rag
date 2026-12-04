@@ -58,7 +58,8 @@ class ChatRequest(BaseModel):
 
 class GenerateQuestionsRequest(BaseModel):
     subject_id: int = Field(gt=0)
-    document_id: int = Field(gt=0)
+    document_id: int | None = Field(default=None, gt=0)
+    topic_name: str | None = Field(default=None, max_length=200)
     count: int = Field(default=5, ge=1, le=20)
     difficulty: int = Field(default=2, ge=1, le=3)
     max_length: int = Field(default=255, ge=100, le=5000)
@@ -549,12 +550,26 @@ async def chat(payload: ChatRequest, x_internal_api_key: str | None = Header(def
 @app.post('/generate-questions')
 async def generate_questions(payload: GenerateQuestionsRequest, x_internal_api_key: str | None = Header(default=None)):
     authorize(x_internal_api_key)
-    record = lookup(payload.document_id)
-    if not record or record['subject_id'] != payload.subject_id:
-        raise HTTPException(status_code=404, detail='Tài liệu chưa được lập chỉ mục vào Gemini hoặc không thuộc môn học.')
+    if payload.document_id:
+        record = lookup(payload.document_id)
+        if not record or record['subject_id'] != payload.subject_id:
+            raise HTTPException(status_code=404, detail='Tài liệu chưa được lập chỉ mục vào Gemini hoặc không thuộc môn học.')
+        selected_records = [record]
+    else:
+        all_rows = subject_stores(payload.subject_id)
+        selected_records = select_stores(all_rows)
+        if not selected_records:
+            raise HTTPException(status_code=404, detail='Môn học này chưa có tài liệu nào được lập chỉ mục trên Gemini. Hãy tải tài liệu lên hoặc bấm Lập chỉ mục lại.')
+
     model_name = resolve_model(payload.model)
     temperature = payload.temperature if payload.temperature is not None else 0.2
     safe_target_len = min(payload.max_length - 20, 450) if payload.max_length > 300 else min(payload.max_length - 15, 235)
+    source_titles = ', '.join(r['title'] for r in selected_records)
+    topic_hint = (
+        f'Ưu tiên khai thác nội dung liên quan đến chủ đề "{payload.topic_name.strip()}" nếu có trong tài liệu; '
+        'nếu tài liệu không đề cập sâu chủ đề này thì tạo câu hỏi từ nội dung cốt lõi có sẵn trong tài liệu. '
+        if payload.topic_name and payload.topic_name.strip() else ''
+    )
 
     prompt = (
         'Bạn là giảng viên đại học biên soạn câu hỏi trắc nghiệm tiếng Việt. Trước tiên PHẢI tìm thông tin từ tài liệu '
@@ -570,12 +585,14 @@ async def generate_questions(payload: GenerateQuestionsRequest, x_internal_api_k
         '{"key":"C","text":"...","correct":false},'
         '{"key":"D","text":"...","correct":false}]}]}. '
         f'Độ dài mỗi trường content và mỗi answer.text PHẢI ngắn gọn dưới {safe_target_len} ký tự.\n'
+        f'{topic_hint}'
         f'Hãy tạo {payload.count} câu KHÁC NHAU, độ khó {payload.difficulty} '
         f'({ {1:"dễ (nhận biết/hiểu)",2:"trung bình (vận dụng)",3:"khó (phân tích/tình huống)"}[payload.difficulty]}). '
-        f'Nguồn tài liệu: {record["title"]}.'
+        f'Nguồn tài liệu: {source_titles}.'
     )
     try:
-        response, used_model = await run_in_threadpool(query_gemini, prompt, [record['store_name']], model_name, temperature)
+        stores = [r['store_name'] for r in selected_records]
+        response, used_model = await run_in_threadpool(query_gemini, prompt, stores, model_name, temperature)
         raw_text = response.text or ''
         try:
             parsed = parse_json_questions(raw_text)
@@ -590,7 +607,7 @@ async def generate_questions(payload: GenerateQuestionsRequest, x_internal_api_k
         return {
             'questions': questions,
             'model': used_model,
-            'citations': cite_chunks(response, [record]),
+            'citations': cite_chunks(response, selected_records),
         }
     except HTTPException:
         raise

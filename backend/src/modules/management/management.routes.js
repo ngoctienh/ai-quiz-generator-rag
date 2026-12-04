@@ -338,8 +338,25 @@ async function generateDraftsForTeacher({ user, subjectId, topicId = null, docum
     throw new HttpError(403, 'Bạn không được phân công giảng dạy môn học này.');
   }
 
-  if (!documentId) {
-    throw new HttpError(400, 'Cần chọn tài liệu học phần đã lập chỉ mục vector để sinh câu hỏi.');
+  let resolvedDocId = documentId ? Number(documentId) : null;
+  if (!resolvedDocId) {
+    // Nếu giảng viên để "Tất cả tài liệu đã lập chỉ mục", kiểm tra môn học có ít nhất 1 tài liệu đã lập chỉ mục
+    const [availDocs] = await pool.execute(
+      `SELECT id FROM tai_lieu
+        WHERE mon_hoc_id = ? AND trang_thai = 'DA_LAP_CHI_MUC' AND ngay_xoa IS NULL
+        ORDER BY CASE WHEN (? IS NOT NULL AND chu_de_id = ?) THEN 0 ELSE 1 END, ngay_lap_chi_muc DESC, id DESC`,
+      [subjectId, topicId, topicId]
+    );
+    if (!availDocs.length) {
+      throw new HttpError(400, 'Môn học này chưa có tài liệu nào được lập chỉ mục. Hãy tải học liệu lên trước khi sinh câu hỏi.');
+    }
+    resolvedDocId = availDocs[0].id;
+  }
+
+  let topicName = null;
+  if (topicId) {
+    const [tRows] = await pool.execute('SELECT ten FROM chu_de WHERE id = ? LIMIT 1', [topicId]).catch(() => [[]]);
+    topicName = tRows[0]?.ten || null;
   }
 
   const aiCfg = await getActiveAiConfigSafe();
@@ -354,7 +371,8 @@ async function generateDraftsForTeacher({ user, subjectId, topicId = null, docum
       },
       body: JSON.stringify({
         subject_id: subjectId,
-        document_id: documentId,
+        document_id: resolvedDocId,
+        topic_name: topicName,
         count,
         difficulty,
         max_length: 2000,
@@ -384,8 +402,14 @@ async function generateDraftsForTeacher({ user, subjectId, topicId = null, docum
 
   // Đối chiếu đoạn trích nguồn trong MySQL để hiển thị trang & trích đoạn khi giảng viên duyệt nháp
   const [docChunks] = await pool.execute(
-    'SELECT id, so_trang, noi_dung FROM doan_tai_lieu WHERE tai_lieu_id = ? ORDER BY thu_tu_doan ASC LIMIT 200',
-    [documentId]
+    resolvedDocId
+      ? 'SELECT d.id, d.tai_lieu_id, d.so_trang, d.noi_dung FROM doan_tai_lieu d WHERE d.tai_lieu_id = ? ORDER BY d.thu_tu_doan ASC LIMIT 200'
+      : `SELECT d.id, d.tai_lieu_id, d.so_trang, d.noi_dung
+           FROM doan_tai_lieu d
+           JOIN tai_lieu t ON t.id = d.tai_lieu_id
+          WHERE t.mon_hoc_id = ? AND t.trang_thai = 'DA_LAP_CHI_MUC' AND t.ngay_xoa IS NULL
+          ORDER BY t.ngay_lap_chi_muc DESC, d.thu_tu_doan ASC LIMIT 250`,
+    [resolvedDocId || subjectId]
   ).catch(() => [[]]);
 
   if (docChunks.length) {
@@ -407,6 +431,7 @@ async function generateDraftsForTeacher({ user, subjectId, topicId = null, docum
       }
       if (best) {
         q.chunkId = best.id;
+        q.documentId = best.tai_lieu_id || resolvedDocId || null;
         q.page = q.page || best.so_trang || 1;
       }
     }
@@ -416,7 +441,7 @@ async function generateDraftsForTeacher({ user, subjectId, topicId = null, docum
     teacherId: user.id,
     subjectId,
     topicId,
-    documentId,
+    documentId: resolvedDocId || generatedQuestions[0]?.documentId || null,
     difficulty,
     questions: generatedQuestions,
     model: payload.model || aiCfg?.moHinhLlm || 'gemini-file-search'

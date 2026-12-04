@@ -26,7 +26,12 @@ export async function api(path, options = {}) {
 
   const data = response.status === 204 ? null : await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data?.error || (data?.details ? JSON.stringify(data.details) : 'Yêu cầu không thành công.'));
+    throw new Error(
+      data?.message ||
+      data?.detail ||
+      data?.error ||
+      (data?.details ? JSON.stringify(data.details) : 'Yêu cầu không thành công.')
+    );
   }
   return data;
 }
