@@ -53,15 +53,15 @@ Trang web sẽ chạy tại: **`http://localhost:5174/`**
 
 ---
 
-## 🔑 Tài khoản đăng nhập hệ thống (CSDL MySQL)
+## 🔑 Tài khoản đăng nhập hệ thống (CSDL MySQL `on_tap_trac_nghiem_rag`)
 
-Mật khẩu chung cho các tài khoản trong CSDL là: **`12345678`**
+Thông tin tài khoản có sẵn trong bản dữ liệu chuẩn (`database/a.sql`):
 
-| Vai trò | Email đăng nhập | Mật khẩu | Chức năng chính |
+| Vai trò | Email / Mã đăng nhập | Mật khẩu | Chức năng chính |
 | :--- | :--- | :--- | :--- |
-| **Quản trị viên** | `admin@example.com` | `12345678` | Tổng quan số liệu hệ thống, QL Người dùng, Lớp học, Phân quyền, Cấu hình AI |
-| **Giảng viên** | `giaovien@example.com` | `12345678` | Ngân hàng đề, Duyệt câu hỏi AI, Tài liệu RAG, Xem kết quả & Phân tích lỗi sai SV |
-| **Sinh viên** | `sinhvien@example.com` | `12345678` | Ôn tập chuyên đề, Thi trắc nghiệm trực tuyến, Hỏi đáp trợ lý AI từ giáo trình |
+| **Quản trị viên** | `admin@edusmart.ai` *(hoặc `QT00001`)* | `Admin@12345` | Tổng quan số liệu hệ thống, QL Người dùng, Lớp học, Phân quyền, Cấu hình AI & Giám sát Agent |
+| **Giảng viên** | `bao.tn@edu.vn` *(hoặc `minh.nh@edu.vn`)* | `Demo@12345` | Ngân hàng đề, Duyệt câu hỏi AI, Tài liệu RAG, Xem kết quả & Phân tích lỗi sai SV |
+| **Sinh viên** | `an.nv210048@edu.vn` *(hoặc `dung.pq210001@edu.vn`)* | `Demo@12345` | Ôn tập chuyên đề, Tạo đề RAG cá nhân, Gợi ý ôn tập, Hỏi đáp Trợ lý AI Agent từ giáo trình |
 
 
 ## Gemini File Search RAG (mới)
